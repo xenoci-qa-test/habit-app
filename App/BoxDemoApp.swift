@@ -49,6 +49,16 @@ struct HabitLog {
         return count
     }
 
+    /// Days before today always count; today counts only once every habit is done.
+    static func weekPercent(_ entries: Set<String>, week: [Date], total: Int, today: Date, calendar: Calendar = .current) -> Int {
+        let todayDone = doneCount(entries, day: dayKey(today)) >= total
+        let counted = week.filter { calendar.isDate($0, inSameDayAs: today) ? todayDone : $0 < today }
+        let possible = counted.count * total
+        guard possible > 0 else { return 0 }
+        let done = counted.reduce(0) { $0 + doneCount(entries, day: dayKey($1)) }
+        return Int((Double(done) / Double(possible) * 100).rounded())
+    }
+
     static func doneCount(_ entries: Set<String>, day: String) -> Int {
         entries.filter { $0.hasPrefix(day + "|") }.count
     }
@@ -69,7 +79,6 @@ struct ContentView: View {
         var e = entries
         let key = todayKey + "|" + h.id
         if e.contains(key) { e.remove(key) } else { e.insert(key) }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { raw = HabitLog.encode(e) }
     }
 
@@ -112,10 +121,7 @@ struct ContentView: View {
     }
 
     private var weekPercent: Int {
-        let total = weekDays.filter { Calendar.current.isDate($0, inSameDayAs: today) ? doneToday == habits.count : $0 < today }.count * habits.count
-        guard total > 0 else { return 0 }
-        let done = weekDays.filter { Calendar.current.isDate($0, inSameDayAs: today) ? doneToday == habits.count : $0 < today }.reduce(0) { $0 + HabitLog.doneCount(entries, day: HabitLog.dayKey($1)) }
-        return Int((Double(done) / Double(total) * 100).rounded())
+        HabitLog.weekPercent(entries, week: weekDays, total: habits.count, today: today)
     }
 
     var hero: some View {
@@ -206,7 +212,7 @@ struct ContentView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("habit-" + h.id)
         .accessibilityValue(done ? "done" : "not done")
-        .sensoryFeedback(.success, trigger: done)
+        .sensoryFeedback(.impact(weight: .light), trigger: done)
     }
 
     func stat(_ title: String, _ value: String, _ unit: String, _ symbol: String, _ tint: Color) -> some View {
