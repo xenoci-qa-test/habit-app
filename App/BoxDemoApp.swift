@@ -93,6 +93,13 @@ struct ContentView: View {
                     stat("Streak", "\(streak)", streak == 1 ? "day" : "days", "flame.fill", .orange)
                     stat("This week", "\(weekPercent)", "%", "chart.bar.fill", .pink)
                 }
+                if doneToday > 0 {
+                    Button("Reset today") {
+                        withAnimation { raw = HabitLog.encode(entries.filter { !$0.hasPrefix(todayKey + "|") }) }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityIdentifier("reset-today")
+                }
                 Text("Tap a habit to check it off. Your progress stays on this iPhone.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
