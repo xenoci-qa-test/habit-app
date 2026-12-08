@@ -126,7 +126,7 @@ struct ContentView: View {
             .frame(width: 92, height: 92)
             .accessibilityElement(children: .combine)
             VStack(alignment: .leading, spacing: 6) {
-                Label(streak > 0 ? "\(streak)-day streak" : "Start a streak", systemImage: "flame.fill").font(.subheadline.weight(.semibold))
+                Label(streak > 0 ? "\(streak)-day streak" : "Start your streak today", systemImage: "flame.fill").font(.subheadline.weight(.semibold))
                 Text(heroLine).font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
