@@ -69,6 +69,7 @@ struct ContentView: View {
         var e = entries
         let key = todayKey + "|" + h.id
         if e.contains(key) { e.remove(key) } else { e.insert(key) }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { raw = HabitLog.encode(e) }
     }
 
