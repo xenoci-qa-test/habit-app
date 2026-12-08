@@ -1,0 +1,21 @@
+App/BoxDemoApp.swift
+  s_bd29ed2c86f6d2::t_fc63c41da99068 72
+team-log/2026-12-08-xenoci-com-2.md
+  s_bd29ed2c86f6d2::t_77188c74b6692a 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "10389dfa2709782b0c2c0ac5610ce2bcb131097e",
+  "prompts": {},
+  "sessions": {
+    "s_bd29ed2c86f6d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e5200ae0-aa09-46b5-838f-62c2fd1f1129",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "001005HS <99410048+001005HS@users.noreply.github.com>"
+    }
+  }
+}
