@@ -1,0 +1,21 @@
+App/BoxDemoApp.swift
+  s_bd29ed2c86f6d2::t_45e526db5e88d2 114,116
+team-log/2026-12-08-hyeonsuju33-ops-2.md
+  s_bd29ed2c86f6d2::t_25524da66ef4d9 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1122ed643473a5823c3a3b0976a067c4f3c1c36",
+  "prompts": {},
+  "sessions": {
+    "s_bd29ed2c86f6d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e5200ae0-aa09-46b5-838f-62c2fd1f1129",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "001005HS <99410048+001005HS@users.noreply.github.com>"
+    }
+  }
+}
