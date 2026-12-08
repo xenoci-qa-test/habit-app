@@ -1,0 +1,18 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  team-log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every change carries a team log entry
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q origin "${{ github.base_ref }}"
+          git diff --name-only "origin/${{ github.base_ref }}"...HEAD | grep -q '^team-log/' || { echo "add team-log/<date>-<name>.md"; exit 1; }
+      - name: Swift files parse
+        run: |
+          for f in App/*.swift AppTests/*.swift; do swiftc -parse "$f" >/dev/null; done
