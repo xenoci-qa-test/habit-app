@@ -1,0 +1,21 @@
+name: ios
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ios.yml']
+jobs:
+  macos:
+    runs-on: xenobox
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: xenobox mac
+        run: |
+          sw_vers
+          echo "runner=$RUNNER_NAME"
+          xcodebuild -version
+      - name: parse swift
+        run: |
+          for f in App/*.swift AppTests/*.swift; do swiftc -parse "$f" >/dev/null; done
+          echo 'swift parse ok'
