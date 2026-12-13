@@ -1,0 +1,14 @@
+.github/workflows/ios.yml
+  h_32a043e1dd7e14 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7bf59450cf1f8f26fd02e010db309c1e661f5b50",
+  "prompts": {},
+  "humans": {
+    "h_32a043e1dd7e14": {
+      "author": "hyeonsuju33-ops <ops@xenoci.test>"
+    }
+  }
+}
