@@ -1,21 +1,22 @@
-name: ios
+name: iOS
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/ios.yml']
+  pull_request:
+permissions:
+  contents: read
 jobs:
-  macos:
-    runs-on: xenobox
-    timeout-minutes: 15
+  test:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: xenobox mac
+      - name: Build and test
+        shell: bash
         run: |
-          sw_vers
-          echo "runner=$RUNNER_NAME"
-          xcodebuild -version
-      - name: parse swift
+          xcodebuild test -scheme App \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+      - name: Show what failed
+        if: failure()
         run: |
-          for f in App/*.swift AppTests/*.swift; do swiftc -parse "$f" >/dev/null; done
-          echo 'swift parse ok'
+          grep -E 'error:|recorded an issue' "$RUNNER_TEMP/xcodebuild.log" |
+            sed "s|$GITHUB_WORKSPACE/||g" | sort -u | head -10 | sed 's/^/::error::/'
