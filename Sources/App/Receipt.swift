@@ -5,7 +5,7 @@ public struct Receipt {
   public func day(in zone: TimeZone) -> String {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.dateFormat = "YYYY-MM-dd"
+    formatter.dateFormat = "yyyy-MM-dd"
     formatter.timeZone = zone
     return formatter.string(from: paidAt)
   }
