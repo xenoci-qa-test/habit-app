@@ -1,19 +1,37 @@
 name: iOS
 on:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   push:
     branches: [main]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: xenobox-macos-latest
     timeout-minutes: 20
+    env:
+      MIN_TESTS: 3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Generate the Xcode project
         run: |
           which xcodegen || brew install xcodegen
           xcodegen generate
       - name: Build and test
         run: |
-          xcodebuild test -project *.xcodeproj -scheme "$(ls -d *.xcodeproj | sed 's/.xcodeproj//')" \
-            -destination 'platform=iOS Simulator,name=iPhone 17'
+          xcodebuild test -project Habit.xcodeproj -scheme Habit \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult"
+      - name: Check the number of tests
+        run: |
+          xcrun xcresulttool get test-results summary \
+            --path "$RUNNER_TEMP/Tests.xcresult" > "$RUNNER_TEMP/tests.json"
+          passed=$(jq -r '.passedTests // 0' "$RUNNER_TEMP/tests.json")
+          echo "Passed tests: $passed"
+          if ! [ "$passed" -ge "$MIN_TESTS" ]; then
+            echo "::error::Expected at least $MIN_TESTS passed tests, found $passed"
+            exit 1
+          fi
