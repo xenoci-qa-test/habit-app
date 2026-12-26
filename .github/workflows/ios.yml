@@ -1,0 +1,19 @@
+name: iOS
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build and test
+        run: |
+          xcodebuild test -project *.xcodeproj -scheme "$(ls -d *.xcodeproj | sed 's/.xcodeproj//')" \
+            -destination 'platform=iOS Simulator,name=iPhone 17'
