@@ -7,13 +7,36 @@ jobs:
   test:
     runs-on: xenobox-macos-latest
     timeout-minutes: 20
+    env:
+      SCHEME: Habit
+      SIM_DEVICE: iPhone 17
+      SIM_OS: "27.2"
     steps:
       - uses: actions/checkout@v4
+      - name: Find the simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r \
+            --arg os "SimRuntime.iOS-${SIM_OS/./-}" --arg name "$SIM_DEVICE" '
+            [.devices | to_entries[] | select(.key | endswith($os))
+              | .value[] | select(.name == $name) | .udid][0] // empty')
+          if [ -z "$udid" ]; then
+            echo "::error::$SIM_DEVICE with iOS $SIM_OS is not on this runner"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
       - name: Generate the Xcode project
         run: |
           which xcodegen || brew install xcodegen
           xcodegen generate
-      - name: Build and test
+      - name: Build
         run: |
-          xcodebuild test -project *.xcodeproj -scheme "$(ls -d *.xcodeproj | sed 's/.xcodeproj//')" \
-            -destination 'platform=iOS Simulator,name=iPhone 17'
+          xcodebuild build-for-testing -project "$SCHEME.xcodeproj" -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$SIM_UDID"
+      - name: Boot the simulator
+        timeout-minutes: 5
+        run: xcrun simctl bootstatus "$SIM_UDID" -b
+      - name: Test
+        run: |
+          xcodebuild test-without-building -project "$SCHEME.xcodeproj" -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$SIM_UDID"
