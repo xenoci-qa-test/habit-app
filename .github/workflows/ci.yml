@@ -1,0 +1,91 @@
+name: iOS Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & Test
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode environment
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes available
+
+      - name: Ensure XcodeGen is installed
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Select available iOS simulator
+        id: sim
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re, subprocess, sys
+
+          raw = subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"],
+              text=True,
+          )
+          data = json.loads(raw)
+
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              m = re.search(r"iOS-(\d+)(?:-(\d+))?", runtime)
+              if not m:
+                  continue
+              major = int(m.group(1))
+              minor = int(m.group(2) or 0)
+              if major < 17:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((major, minor, d["name"], d["udid"]))
+
+          if not candidates:
+              print("No available iPhone simulator running iOS 17+ found.", file=sys.stderr)
+              sys.exit(1)
+
+          candidates.sort(key=lambda c: (c[0], c[1], c[2]), reverse=True)
+          major, minor, name, udid = candidates[0]
+          print(f"Selected simulator: {name} (iOS {major}.{minor}, {udid})", file=sys.stderr)
+          print(f"udid={udid}")
+          print(f"name={name}")
+          print(f"os={major}.{minor}")
+          PY
+
+      - name: Run unit tests
+        run: |
+          rm -rf build/TestResults.xcresult
+          mkdir -p build
+          xcodebuild test \
+            -project Habit.xcodeproj \
+            -scheme Habit \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath build/TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: build/TestResults.xcresult
+          if-no-files-found: warn
