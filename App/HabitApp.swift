@@ -39,10 +39,10 @@ struct HabitLog {
     static func streak(_ entries: Set<String>, total: Int, today: Date, calendar: Calendar = .current) -> Int {
         var count = 0
         var day = today
-        if doneCount(entries, day: dayKey(day)) < 1 {
+        if doneCount(entries, day: dayKey(day)) < total {
             day = calendar.date(byAdding: .day, value: -1, to: day)!
         }
-        while doneCount(entries, day: dayKey(day)) >= 1 {
+        while doneCount(entries, day: dayKey(day)) >= total {
             count += 1
             day = calendar.date(byAdding: .day, value: -1, to: day)!
         }
