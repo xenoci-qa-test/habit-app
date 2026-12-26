@@ -32,4 +32,16 @@ final class HabitLogTests: XCTestCase {
         let e: Set<String> = ["2026-12-05|run"]
         XCTAssertEqual(HabitLog.streak(e, total: 1, today: day("2026-12-08"), calendar: cal), 0)
     }
+
+    func testLongestStreakFindsBestConsecutiveRun() {
+        let ids = ["run", "read"]
+        var e = Set<String>()
+        for d in ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-05", "2026-12-07", "2026-12-08"] {
+            for id in ids { e.insert(d + "|" + id) }
+        }
+        // Partial day between two full days should not bridge streaks.
+        e.insert("2026-12-06|run")
+        XCTAssertEqual(HabitLog.longestStreak(e, total: 2, calendar: cal), 3)
+        XCTAssertEqual(HabitLog.longestStreak([], total: 2, calendar: cal), 0)
+    }
 }

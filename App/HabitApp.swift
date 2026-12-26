@@ -49,6 +49,36 @@ struct HabitLog {
         return count
     }
 
+    static func longestStreak(_ entries: Set<String>, total: Int, calendar: Calendar = .current) -> Int {
+        guard total > 0 else { return 0 }
+        var counts: [String: Int] = [:]
+        for entry in entries {
+            guard let sep = entry.firstIndex(of: "|") else { continue }
+            counts[String(entry[..<sep]), default: 0] += 1
+        }
+        let fullDays = counts.compactMap { $0.value >= total ? $0.key : nil }.sorted()
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        var best = 0
+        var current = 0
+        var prev: Date?
+        for key in fullDays {
+            guard let date = f.date(from: key) else { continue }
+            if let p = prev,
+               let next = calendar.date(byAdding: .day, value: 1, to: p),
+               calendar.isDate(date, inSameDayAs: next) {
+                current += 1
+            } else {
+                current = 1
+            }
+            best = max(best, current)
+            prev = date
+        }
+        return best
+    }
+
     static func doneCount(_ entries: Set<String>, day: String) -> Int {
         entries.filter { $0.hasPrefix(day + "|") }.count
     }
@@ -62,6 +92,7 @@ struct ContentView: View {
     private var todayKey: String { HabitLog.dayKey(today) }
     private var doneToday: Int { HabitLog.doneCount(entries, day: todayKey) }
     private var streak: Int { HabitLog.streak(entries, total: habits.count, today: today) }
+    private var longestStreak: Int { HabitLog.longestStreak(entries, total: habits.count) }
 
     private func isDone(_ h: Habit) -> Bool { entries.contains(todayKey + "|" + h.id) }
 
@@ -91,6 +122,7 @@ struct ContentView: View {
                 VStack(spacing: 10) { ForEach(habits) { row($0) } }
                 HStack(spacing: 10) {
                     stat("Streak", "\(streak)", streak == 1 ? "day" : "days", "flame.fill", .orange)
+                    stat("Longest", "\(longestStreak)", longestStreak == 1 ? "day" : "days", "trophy.fill", .purple)
                     stat("This week", "\(weekPercent)", "%", "chart.bar.fill", .pink)
                 }
                 if doneToday > 0 {
