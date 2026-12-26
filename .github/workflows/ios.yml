@@ -5,8 +5,16 @@ on:
     branches: [main]
 jobs:
   test:
+    name: Test (${{ matrix.test }})
     runs-on: xenobox-macos-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - testEncodeDecodeRoundTrip
+          - testStreakCountsFullDaysAndSkipsUnfinishedToday
+          - testStreakIsZeroAfterAMissedDay
     steps:
       - uses: actions/checkout@v4
       - name: Generate the Xcode project
@@ -16,4 +24,5 @@ jobs:
       - name: Build and test
         run: |
           xcodebuild test -project *.xcodeproj -scheme "$(ls -d *.xcodeproj | sed 's/.xcodeproj//')" \
-            -destination 'platform=iOS Simulator,name=iPhone 17'
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -only-testing:HabitTests/HabitLogTests/${{ matrix.test }}
