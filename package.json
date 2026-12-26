@@ -1,0 +1,7 @@
+{
+  "name": "habit-expo",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": { "start": "expo start", "ios": "expo run:ios" },
+  "dependencies": { "expo": "~54.0.0", "react": "19.1.0", "react-native": "0.81.4" }
+}
