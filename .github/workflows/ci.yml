@@ -1,0 +1,107 @@
+name: iOS CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Print Xcode environment
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Generate Xcode project
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Select iOS Simulator
+        id: simulator
+        shell: bash
+        run: |
+          SIMULATOR_ID=$(python3 - <<'EOF'
+          import json
+          import re
+          import subprocess
+          import sys
+
+          data = json.loads(
+              subprocess.check_output(
+                  ["xcrun", "simctl", "list", "devices", "available", "--json"]
+              )
+          )
+
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              match = re.search(r"SimRuntime\.iOS-(\d+(?:-\d+)*)", runtime)
+              if not match:
+                  continue
+              version = tuple(int(part) for part in match.group(1).split("-"))
+              if version < (17, 0):
+                  continue
+              for device in devices:
+                  if device.get("isAvailable", True) and "iPhone" in device.get("name", ""):
+                      candidates.append(
+                          (
+                              device.get("state") == "Booted",
+                              version,
+                              device["name"],
+                              device["udid"],
+                          )
+                      )
+
+          if not candidates:
+              sys.exit("No available iPhone simulator with iOS 17.0+ found.")
+
+          candidates.sort(reverse=True)
+          _, version, name, udid = candidates[0]
+          version_str = ".".join(str(part) for part in version)
+          print(f"Selected simulator: {name} (iOS {version_str}, {udid})", file=sys.stderr)
+          print(udid)
+          EOF
+          )
+          echo "id=${SIMULATOR_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        shell: bash
+        run: |
+          set -eo pipefail
+          cmd=(
+            xcodebuild test
+            -project Habit.xcodeproj
+            -scheme Habit
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.id }}"
+            -derivedDataPath build/DerivedData
+            -resultBundlePath build/TestResults.xcresult
+          )
+          if command -v xcbeautify >/dev/null 2>&1; then
+            "${cmd[@]}" | xcbeautify
+          else
+            "${cmd[@]}"
+          fi
+
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: build/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
