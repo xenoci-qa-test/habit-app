@@ -1,0 +1,74 @@
+name: iOS launch check
+on: pull_request
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  SCHEME: Habit
+  APP: Habit
+  BUNDLE_ID: com.example.habit
+  SIMULATOR: iPhone 17
+jobs:
+  launch:
+    runs-on: xenobox-macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Find the simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r --arg name "$SIMULATOR" \
+            '[.devices | to_entries[] | select(.key | contains("iOS")) | .key as $os | .value[] | select(.name == $name) | {udid, os: ($os | [scan("[0-9]+") | tonumber])}] | sort_by(.os) | last | .udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::error::No simulator is named $SIMULATOR"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          xcodebuild build -project Habit.xcodeproj -scheme "$SCHEME" -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build/DerivedData
+      - name: Launch the app and check it after 10 seconds
+        run: |
+          mkdir -p launch
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "build/DerivedData/Build/Products/Debug-iphonesimulator/$APP.app"
+          started=$(xcrun simctl launch --stdout="$PWD/launch/stdout.txt" --stderr="$PWD/launch/stderr.txt" \
+            "$UDID" "$BUNDLE_ID") || true
+          sleep 10
+          xcrun simctl io "$UDID" screenshot launch/screen.png
+          pid="${started##* }"
+          if [ -z "$pid" ] || ! kill -0 "$pid"; then
+            echo "::error::$BUNDLE_ID is not running 10 seconds after launch"
+            exit 1
+          fi
+      - name: Collect the crash report and logs
+        if: failure() && env.UDID != ''
+        run: |
+          mkdir -p launch
+          reports="$HOME/Library/Logs/DiagnosticReports"
+          for _ in {1..30}; do
+            compgen -G "$reports/$APP-*.ips" > /dev/null && break
+            sleep 1
+          done
+          cp "$reports/$APP"-*.ips launch/ || echo "No crash report for $APP"
+          xcrun simctl spawn "$UDID" log show --last 5m --style compact \
+            --predicate "process == \"$APP\"" > launch/app.log || true
+          for report in launch/*.ips; do
+            [ -f "$report" ] || continue
+            tail -n +2 "$report" | jq '{type: .exception.type, signal: .exception.signal, reason: .termination.indicator, details: .asi}'
+          done
+          tail -n 20 launch/stderr.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch
+          path: launch
+          if-no-files-found: ignore
