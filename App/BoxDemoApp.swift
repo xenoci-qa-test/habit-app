@@ -111,9 +111,9 @@ struct ContentView: View {
     }
 
     private var weekPercent: Int {
-        let total = weekDays.filter { $0 <= today }.count * habits.count
+        let total = weekDays.filter { Calendar.current.isDate($0, inSameDayAs: today) ? doneToday == habits.count : $0 < today }.count * habits.count
         guard total > 0 else { return 0 }
-        let done = weekDays.reduce(0) { $0 + HabitLog.doneCount(entries, day: HabitLog.dayKey($1)) }
+        let done = weekDays.filter { Calendar.current.isDate($0, inSameDayAs: today) ? doneToday == habits.count : $0 < today }.reduce(0) { $0 + HabitLog.doneCount(entries, day: HabitLog.dayKey($1)) }
         return Int((Double(done) / Double(total) * 100).rounded())
     }
 
